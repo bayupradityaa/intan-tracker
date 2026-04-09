@@ -102,14 +102,19 @@ export default function DashboardModern() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="rounded-[30px] border border-white/80 bg-white p-8 shadow-lg shadow-pink-100">
-          <div className="mx-auto mb-4 h-14 w-14 rounded-full border-4 border-pink-200 border-t-pink-500 animate-spin" />
-          <p className="text-center text-sm font-medium text-pink-600">
-            Loading Intan data... {progress}%
-          </p>
-          <p className="mt-2 text-center text-xs text-gray-400">{progressLabel}</p>
-          <div className="mx-auto mt-4 h-2 max-w-md overflow-hidden rounded-full bg-pink-100">
-            <div className="h-full rounded-full bg-gradient-to-r from-pink-400 to-rose-500 transition-all duration-300" style={{ width: `${progress}%` }} />
+        <div className="rounded-[26px] border border-white/80 bg-white px-6 py-5 shadow-md shadow-pink-100">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-pink-500" />
+              <p className="text-sm font-semibold text-gray-700">Loading Intan data</p>
+            </div>
+            <span className="rounded-full bg-pink-50 px-2.5 py-1 text-xs font-semibold text-pink-600">{progress}%</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-pink-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-pink-500 via-rose-400 to-orange-300 transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
           </div>
         </div>
 
