@@ -3,6 +3,11 @@ import { fetchSchedules, fetchTheaterShow, fetchEvent } from '../services/api';
 const TARGET_MEMBER = 'Nur Intan';
 const THEATER_RANGE_START_CODE = 'OSH2-2891';
 let lastHistorySnapshot = null;
+const MANUAL_INTAN_SHOW_CODES = new Set([
+  // KIRA KIRA GIRLS with hidden/random member list; confirmed Intan participated
+  'OSH2-3031', // 21 Nov 2025 (WIB)
+  'OSH2-3038', // 30 Nov 2025 (WIB)
+]);
 
 // Generate list of months from Dec 2024 to current
 export const getMonthRange = () => {
@@ -25,7 +30,8 @@ const isMemberInShow = (show) => {
   if (Array.isArray(members)) {
     return members.some(m => {
       const name = m.name || m.member_name || '';
-      return name.includes('Intan') || name === TARGET_MEMBER;
+      const memberId = String(m.member_id || m.id || m.member?.id || '');
+      return memberId === '182' || name.toLowerCase().includes('intan') || name === TARGET_MEMBER;
     });
   }
   return false;
@@ -132,23 +138,30 @@ export const fetchAllHistory = async (onProgress) => {
 
     const parsedStartCode = parseReferenceCode(THEATER_RANGE_START_CODE);
     if (parsedStartCode) {
-      const maxKnownCodeNumber = theaterCodes.reduce((max, entry) => {
+      const maxByPrefix = theaterCodes.reduce((acc, entry) => {
         const parsed = parseReferenceCode(entry.code);
-        if (!parsed || parsed.prefix !== parsedStartCode.prefix)
-          return max;
+        if (!parsed || !parsed.prefix.startsWith('OSH'))
+          return acc;
 
-        return Math.max(max, parsed.number);
-      }, parsedStartCode.number);
+        const currentMax = acc.get(parsed.prefix) || parsedStartCode.number;
+        acc.set(parsed.prefix, Math.max(currentMax, parsed.number));
+        return acc;
+      }, new Map());
 
-      for (let codeNumber = parsedStartCode.number; codeNumber <= maxKnownCodeNumber; codeNumber += 1) {
-        const code = `${parsedStartCode.prefix}-${codeNumber}`;
-        theaterCodes.push({
-          code,
-          item: {},
-          month: null,
-          year: null,
-        });
+      if (!maxByPrefix.size) {
+        maxByPrefix.set(parsedStartCode.prefix, parsedStartCode.number);
       }
+
+      maxByPrefix.forEach((maxKnownCodeNumber, prefix) => {
+        for (let codeNumber = parsedStartCode.number; codeNumber <= maxKnownCodeNumber; codeNumber += 1) {
+          theaterCodes.push({
+            code: `${prefix}-${codeNumber}`,
+            item: {},
+            month: null,
+            year: null,
+          });
+        }
+      });
     }
 
     const uniqueTheaterCodes = dedupByCode(theaterCodes);
@@ -174,7 +187,7 @@ export const fetchAllHistory = async (onProgress) => {
       async ({ code, item, month, year }) => {
         try {
           const show = await fetchTheaterShow(code);
-          if (isMemberInShow(show)) {
+          if (isMemberInShow(show) || MANUAL_INTAN_SHOW_CODES.has(code)) {
             shows.push({
               ...show,
               _code: code,
